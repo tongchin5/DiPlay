@@ -1250,6 +1250,7 @@ open class CarPlayHostActivity : ComponentActivity() {
         WheelKeyService.restoreIfNeeded(this)
         hostAppearanceResumed = true
         updateCallPopupGuard()
+        EcarxCpaaClient.screenResumed()
         val savedNightMode = AirPlayPersistence.loadCarPlayNightMode(this)
         val savedThreshold = AirPlayPersistence.loadAmbientLightThreshold(this)
         val savedDelay = AirPlayPersistence.loadAmbientDelaySeconds(this)
@@ -1909,6 +1910,7 @@ open class CarPlayHostActivity : ComponentActivity() {
         cancelTemporarySystemBars()
         hostAppearanceResumed = false
         updateCallPopupGuard()
+        EcarxCpaaClient.screenPaused()
         AppAppearanceRuntime.clearHost(this)
         nightModeController.pause()
         super.onPause()
@@ -5489,6 +5491,7 @@ open class CarPlayHostActivity : ComponentActivity() {
                         installIphoneCornerMask(session, pending.second.first, pending.second.second)
                     } else clearIphoneCornerMask()
                     CarPlayBackgroundSession.active = true
+                    EcarxCpaaClient.sessionChanged()
                     LastConnectionProblem.clear(this@CarPlayHostActivity)
                     showConnectionHelp(null)
                     callPopupSessionReady = true
@@ -5539,6 +5542,7 @@ open class CarPlayHostActivity : ComponentActivity() {
                     clusterSurface?.let { sink?.clearSurface(SCREEN_TYPE_ALT, it) }
                     clearIphoneCornerMask()
                     CarPlayBackgroundSession.active = false
+                    EcarxCpaaClient.sessionChanged()
                     callPopupSessionReady = false
                     updateCallPopupGuard()
                     if (menuOpen) {
