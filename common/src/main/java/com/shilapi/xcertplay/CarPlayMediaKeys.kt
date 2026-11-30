@@ -92,6 +92,7 @@ internal object CarPlayMediaKeys {
         // Read once per connection, as the session's audio setup reads it.
         carBluetoothAudio = AirPlayPersistence.loadCarBluetoothAudio(context.applicationContext)
         GeelyWheelKeys.start(context)
+        EcarxWheelKeys.start(context)
         com.shilapi.xcertplay.media.AmbientMusicController.claimPlaybackOwner(next)
         next.playbackListener = { playing ->
             com.shilapi.xcertplay.media.AmbientMusicController.phonePlaybackChanged(next, playing)
@@ -114,6 +115,7 @@ internal object CarPlayMediaKeys {
         expected.artworkListener = null
         controller = null
         GeelyWheelKeys.stop()
+        EcarxWheelKeys.stop()
         releaseLocked()
     }
 
@@ -499,8 +501,8 @@ internal object CarPlayMediaKeys {
         WheelKeyLog.note(message)
     }
 
-    /** A steering-wheel media key captured outside the Android key stream (Geely/Lynk). */
-    internal fun onExternalMediaKey(index: Int) = send(index, "geely-wheel")
+    /** A steering-wheel media key captured outside the Android key stream (Geely/Lynk or ECARX). */
+    internal fun onExternalMediaKey(index: Int, source: String = "geely-wheel") = send(index, source)
 
     /** The steering-wheel microphone key captured outside the Android key stream (Geely/Lynk). */
     internal fun onExternalSiriKey(): Boolean {

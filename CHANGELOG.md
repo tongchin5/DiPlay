@@ -1,6 +1,7 @@
 # Unreleased
 
 - Add an experimental ECarX E02 IHU524P wireless CarPlay path through the gocsdk vendor Bluetooth stack (#916).
+- Use the ECarX E02 steering-wheel next/previous keys in CarPlay, and make its mute button mute the head unit and pause CarPlay media (#1398).
 
 # DiPlay 0.2.22 — 2026-10-28
 

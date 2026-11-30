@@ -29,6 +29,12 @@ When the car's own music app is playing as well, the wheel reaches both it and C
 
 Tested on the car named above; other Geely/Lynk firmware is untested.
 
+## ECARX E02 steering-wheel keys
+
+On the ECARX E02 (`IHU524P`, model `SS11R`, Android 9) the wheel is intercepted by `com.malaysia.ConnectService` before Android receives a key event. Its input service forwards next/previous only to registered clients, handles volume itself, and mutes the head unit on the mute key. While a CarPlay session runs, DiPlay binds the exported `ServiceProxy` (`ServiceName=InputService`) and registers next/previous, then sends them to the iPhone as CarPlay media presses. Mute is read from the vendor input-service observer as well: the head unit still mutes, and DiPlay toggles CarPlay playback so the two stay in step. Volume remains the head unit's volume.
+
+The input-service observation uses the vendor `IInputManager` interface, which is not public Android API. If a firmware blocks it, next/previous still work through the exported client binding and mute stays the head unit's own control. Built from the E02 firmware dump; not yet verified on the car.
+
 ## Geely / Lynk & Co instrument cluster map
 
 On the same head unit the instrument cluster is an ordinary 1920x720 presentation display (display 2), so an app can draw on it, but the panel keeps its factory layer over Android until the head unit is asked to project. DiPlay asks for that projection through the DIM service's switch (`DimNaviService`, `notifyDimProjectScreenSwitch`, transaction 9). The stock map drives the same head-unit-wide switch, so DiPlay also reads the state back (transaction 10) for as long as its presentation is up and asks for the projection again once the map hands it back: it never acts while the projection reads on (the map owning the cluster), and two consecutive off readings are required so a map switching through off is not fought. The switch carries no owner, so DiPlay also tracks whether the projection in force is the one its own call asked for, and hands it back on stop only then: leaving CarPlay while the wheel-key map owns the cluster leaves the map on the cluster.
