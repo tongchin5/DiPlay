@@ -1085,4 +1085,6 @@
     <string name="settings_wifi_direct_unavailable">Non disponibile</string>
     <string name="settings_wifi_direct_unsupported_help">In Configurazione connessione scegli Hotspot integrato dell’auto o Wi-Fi esistente / Stessa LAN, poi riprova.</string>
     <string name="wired_teardown_pending">La pulizia USB è ancora in corso. Scollega l’iPhone, attendi e tocca «%1$s».</string>
+    <string name="settings_navi_ducks_media">Abbassa la musica durante le indicazioni di navigazione</string>
+    <string name="settings_navi_ducks_media_description">Durante ogni indicazione di navigazione di CarPlay, la musica riprodotta in CarPlay viene abbassata al livello richiesto dall’iPhone e poi ripristinata. Disattiva per mantenere la musica a volume pieno. Si applica alla prossima connessione CarPlay.</string>
 </resources>

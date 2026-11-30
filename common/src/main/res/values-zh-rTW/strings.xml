@@ -1055,4 +1055,6 @@
     <string name="settings_wifi_direct_unavailable">無法使用</string>
     <string name="settings_wifi_direct_unsupported_help">請在「連線設定」選擇「車載熱點」或「現有 Wi-Fi / 同一區域網路」，再重試。</string>
     <string name="wired_teardown_pending">USB 清理仍在進行中。請拔除 iPhone，稍候，然後點按「%1$s」。</string>
+    <string name="settings_navi_ducks_media">導航播報時降低音樂音量</string>
+    <string name="settings_navi_ducks_media_description">每次 CarPlay 導航播報時，CarPlay 中播放的音樂會降到 iPhone 要求的音量，播報結束後恢復。關閉此項可讓音樂保持最大音量。下次連接 CarPlay 時生效。</string>
 </resources>

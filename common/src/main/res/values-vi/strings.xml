@@ -1098,4 +1098,6 @@
     <string name="settings_wifi_direct_unavailable">Không khả dụng</string>
     <string name="settings_wifi_direct_unsupported_help">Trong «Thiết lập kết nối», chọn «Điểm phát sóng tích hợp của xe» hoặc «Wi-Fi có sẵn / Cùng mạng LAN», rồi thử lại.</string>
     <string name="wired_teardown_pending">Vẫn đang dọn dẹp kết nối USB. Hãy rút iPhone, chờ một lát rồi nhấn “%1$s”.</string>
+    <string name="settings_navi_ducks_media">Giảm nhạc khi có chỉ dẫn dẫn đường</string>
+    <string name="settings_navi_ducks_media_description">Trong mỗi lần chỉ dẫn dẫn đường của CarPlay, nhạc đang phát trong CarPlay được giảm xuống mức iPhone yêu cầu rồi khôi phục. Tắt tùy chọn này để giữ nhạc ở âm lượng tối đa. Áp dụng ở lần kết nối CarPlay tiếp theo.</string>
 </resources>

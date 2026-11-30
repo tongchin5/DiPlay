@@ -1044,4 +1044,6 @@
     <string name="settings_wifi_direct_unavailable">غير متاح</string>
     <string name="settings_wifi_direct_unsupported_help">اختر «نقطة اتصال السيارة المدمجة» أو «شبكة Wi-Fi موجودة / نفس الشبكة المحلية» في «إعداد الاتصال»، ثم أعد المحاولة.</string>
     <string name="wired_teardown_pending">لا يزال تنظيف USB جارياً. افصل iPhone وانتظر، ثم اضغط على «%1$s».</string>
+    <string name="settings_navi_ducks_media">خفض الموسيقى أثناء إرشادات الملاحة</string>
+    <string name="settings_navi_ducks_media_description">أثناء كل إشعار ملاحة في CarPlay تُخفض الموسيقى المشغّلة في CarPlay إلى المستوى الذي يطلبه iPhone ثم تُعاد. أوقف هذا لإبقاء الموسيقى بأعلى صوت. يُطبّق عند اتصال CarPlay التالي.</string>
 </resources>

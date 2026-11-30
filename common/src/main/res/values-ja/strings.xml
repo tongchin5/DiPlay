@@ -1097,4 +1097,6 @@
     <string name="settings_wifi_direct_unavailable">利用不可</string>
     <string name="settings_wifi_direct_unsupported_help">「接続設定」で「車載ホットスポット」または「既存のWi-Fi／同一LAN」を選んでから再試行してください。</string>
     <string name="wired_teardown_pending">USBの終了処理が続いています。iPhoneを外して待ち、「%1$s」をタップしてください。</string>
+    <string name="settings_navi_ducks_media">ナビ案内中に音楽を下げる</string>
+    <string name="settings_navi_ducks_media_description">CarPlay のナビ案内のたびに、CarPlay で再生中の音楽が iPhone の指定レベルまで下がり、案内後に戻ります。オフにすると音楽は最大音量のままです。次回の CarPlay 接続時に適用されます。</string>
 </resources>

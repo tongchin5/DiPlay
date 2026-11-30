@@ -25,7 +25,7 @@ object SettingsBackupCodec {
         // The resolution percentage; display_scale_tenths is its older key, still read when this one is missing.
         "display_scale_percent",
         "advanced_audio_channel_mapping", "audio_focus_enabled", "audio_focus_auto_yield",
-        "navigation_prompt_audio_focus", "disable_media_key_audio_focus", "media_audio_channel", "navigation_audio_channel",
+        "navigation_prompt_audio_focus", "navi_ducks_media", "disable_media_key_audio_focus", "media_audio_channel", "navigation_audio_channel",
         "navigation_stream_type", "wireless_enabled", "wireless_hotspot_mode", "wifi_p2p_preferred_channel", "wifi_direct_scan_pause",
         "navigation_audio_attenuation_db", "call_audio_attenuation_db",
         "manual_hotspot_band", "manual_hotspot_channel", "manual_hotspot_security", "app_appearance",
@@ -57,7 +57,7 @@ object SettingsBackupCodec {
     private val AIRPLAY_BOOLEAN_KEYS = setOf(
         "hevc_enabled", "hevc_software_decoder",
         "advanced_audio_channel_mapping", "audio_focus_enabled", "audio_focus_auto_yield",
-        "navigation_prompt_audio_focus", "disable_media_key_audio_focus",
+        "navigation_prompt_audio_focus", "navi_ducks_media", "disable_media_key_audio_focus",
         "wireless_enabled", "wifi_direct_scan_pause", "main_buffered_audio",
         "speech_without_8_16_khz", "car_bluetooth_audio", "car_music_link_drop", "call_echo_cancellation",
         "call_voice_filter", "call_speakerphone", "call_media_output",

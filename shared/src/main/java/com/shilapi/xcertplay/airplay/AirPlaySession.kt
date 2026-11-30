@@ -62,8 +62,11 @@ interface AirPlayMediaHandler {
     fun onSessionClosed(session: AirPlaySession) {}
     fun setIapTunnelHandler(handler: ((BlockingDuplexByteStream) -> Boolean)?) {}
     fun onSetupResponseSent(session: AirPlaySession) {}
-    /** duckAudio (true) and unduckAudio (false): the iPhone marks the start and end of a navigation prompt. */
-    fun onAudioDuck(session: AirPlaySession, ducked: Boolean) {}
+    /**
+     * duckAudio (true) with the level the iPhone wants the car's media lowered to in dBFS, and
+     * unduckAudio (false): the iPhone marks the start and end of a navigation prompt.
+     */
+    fun onAudioDuck(session: AirPlaySession, ducked: Boolean, volumeDb: Float = 0f) {}
     /**
      * False while no screen is attached that could show the main screen's frames, e.g. while CarPlay
      * is hidden behind another app. No frame can then render to prove that a session works.
@@ -806,7 +809,9 @@ class AirPlaySession(
             return RtspMessage.Response(status = 200)
         }
         when (type) {
-            "duckAudio" -> media.onAudioDuck(this, true)
+            // The plist carries the level the iPhone wants the car's media lowered to ("volume"),
+            // the only thing that can duck CarPlay's own music.
+            "duckAudio" -> media.onAudioDuck(this, true, (params["volume"] as? Number)?.toFloat() ?: 0f)
             "unduckAudio" -> media.onAudioDuck(this, false)
         }
         if (type == "requestUI" && string(params["url"]) == VideoInCar.UI_URL) {

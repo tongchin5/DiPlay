@@ -35,8 +35,11 @@ interface MediaSink {
     fun onMicrophoneStarted(id: AudioStreamId, config: MicrophoneConfig) {}
     fun onMicrophoneStopped(id: AudioStreamId) {}
     fun onIapMessage(bytes: ByteArray) {}
-    /** The iPhone asked the car to duck its other audio for a navigation prompt (true), or to restore it. */
-    fun onAudioDuck(ducked: Boolean) {}
+    /**
+     * duckAudio with the level the iPhone wants the car's media lowered to (dBFS), or unduckAudio.
+     * A phone that sends no level asks only for focus, not for a volume change.
+     */
+    fun onAudioDuck(ducked: Boolean, volumeDb: Float = 0f) {}
     /** Whether a surface is attached that stream [type]'s frames could be drawn on, its own or a mirror. */
     fun hasVideoOutput(type: Int): Boolean = true
     /**
@@ -583,9 +586,9 @@ class CarPlayMediaEngine(
         if (isScreenStreamType(type)) sink.onScreenStreamActive(type, false)
     }
 
-    override fun onAudioDuck(session: AirPlaySession, ducked: Boolean) {
+    override fun onAudioDuck(session: AirPlaySession, ducked: Boolean, volumeDb: Float) {
         if (ducked) duckingSession.set(session) else duckingSession.compareAndSet(session, null)
-        sink.onAudioDuck(ducked)
+        sink.onAudioDuck(ducked, volumeDb)
     }
 
     override fun onSessionClosed(session: AirPlaySession) {

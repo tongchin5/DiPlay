@@ -132,15 +132,19 @@ class NavigationPromptFocusTest {
         assertEquals(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE, navigationRouteAttributes(15).usage)
     }
 
-    @Test fun sinkAsksOnlyWithBothSettingsOnAndUsesTheChosenNavigationStream() {
+    @Test fun sinkAsksForPromptsOnTheirOwnSettingAndUsesTheChosenNavigationStream() {
+        // Media focus off must not silence prompts: the prompt carries its own transient request.
         val focusOff = AndroidMediaSink(context = context, audioFocusEnabled = false,
             navigationPromptAudioFocus = true, onAudioDiagnostic = reports::add)
         focusOff.onAudioDuck(true)
+        val promptOnly = shadowOf(manager).lastAudioFocusRequest
+        assertNotNull(promptOnly)
         focusOff.close()
+        assertTrue(abandoned(promptOnly))
         val optionOff = AndroidMediaSink(context = context, audioFocusEnabled = true, onAudioDiagnostic = reports::add)
         optionOff.onAudioDuck(true)
+        assertSame(promptOnly, shadowOf(manager).lastAudioFocusRequest)
         optionOff.close()
-        assertNull(shadowOf(manager).lastAudioFocusRequest)
 
         // #946: the Harman head unit plays navigation on the media stream (3).
         val sink = AndroidMediaSink(context = context, audioFocusEnabled = true,

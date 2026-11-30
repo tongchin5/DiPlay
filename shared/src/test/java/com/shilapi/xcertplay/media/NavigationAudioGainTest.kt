@@ -182,6 +182,87 @@ class NavigationAudioGainTest {
         }
     }
 
+    @Test fun duckLevelsAreDbFsAndNeverBoost() {
+        assertEquals(0.2f, NavigationAudioGain.linear(-13.9794f), 0.0001f)
+        assertEquals(1f, NavigationAudioGain.linear(0f), 0.0001f)
+        assertEquals(1f, NavigationAudioGain.linear(6f), 0.0001f)
+        assertEquals(0.01f, NavigationAudioGain.linear(-40f), 0.0001f)
+        assertEquals(0.01f, NavigationAudioGain.linear(-90f), 0.0001f)
+        val pcm = pcm16(10000, -10000)
+        NavigationAudioGain.scalePcm16(pcm, 0, pcm.size, 0.2f)
+        assertArrayEquals(pcm16(2000, -2000), pcm)
+        val untouched = pcm16(10000, -10000)
+        NavigationAudioGain.scalePcm16(untouched, 0, untouched.size, 1f)
+        assertArrayEquals(pcm16(10000, -10000), untouched)
+    }
+
+    @Test fun promptDuckScalesMusicOnlyAndRampsBack() {
+        val sink = AndroidMediaSink()
+        val create = AndroidMediaSink::class.java.getDeclaredMethod("audioRenderer",
+            AudioStreamId::class.java, AudioFormat::class.java).apply { isAccessible = true }
+        try {
+            for (audioType in listOf("media", "default")) {
+                val format = AudioFormat(AudioCodecKind.LPCM, 48_000, 1, 96, audioType)
+                val renderer = create.invoke(sink, AudioStreamId(96, audioType), format)
+                val type = renderer.javaClass
+                val duck = type.getDeclaredMethod("attenuateMediaDuck", ByteArray::class.java,
+                    Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).apply { isAccessible = true }
+                type.getDeclaredMethod("setMediaDuckDb", Float::class.javaPrimitiveType)
+                    .apply { isAccessible = true }.invoke(renderer, -20f)
+                // 27 ramp steps of 0.75 dB reach -20 dB; each step writes one chunk.
+                var pcm = pcm16(10000)
+                repeat(27) {
+                    pcm = pcm16(10000)
+                    duck.invoke(renderer, pcm, 0, pcm.size)
+                }
+                assertArrayEquals("Unexpected duck for $audioType",
+                    pcm16(if (audioType == "media") 1000 else 10000), pcm)
+                type.getDeclaredMethod("setMediaDuckDb", Float::class.javaPrimitiveType)
+                    .apply { isAccessible = true }.invoke(renderer, 0f)
+                repeat(27) {
+                    pcm = pcm16(10000)
+                    duck.invoke(renderer, pcm, 0, pcm.size)
+                }
+                assertArrayEquals("Music did not come back for $audioType", pcm16(10000), pcm)
+            }
+        } finally {
+            sink.close()
+        }
+    }
+
+    @Test fun promptDuckReportsTheIphoneLevelAndRestoresOnUnduck() {
+        val reports = mutableListOf<String>()
+        val sink = AndroidMediaSink(onAudioDiagnostic = reports::add)
+        try {
+            sink.onAudioDuck(true, -13.9794f)
+            assertEquals("Audio: media duck db=-13.9794", reports.last())
+            sink.onAudioDuck(false)
+            assertEquals("Audio: media duck db=0.0", reports.last())
+        } finally {
+            sink.close()
+        }
+
+        val clamped = mutableListOf<String>()
+        val clamping = AndroidMediaSink(onAudioDiagnostic = clamped::add)
+        try {
+            clamping.onAudioDuck(true, -90f)
+            assertEquals("Audio: media duck db=-40.0", clamped.last())
+            clamping.onAudioDuck(true, 5f)
+            assertEquals("Audio: media duck db=0.0", clamped.last())
+        } finally {
+            clamping.close()
+        }
+
+        val disabled = mutableListOf<String>()
+        val off = AndroidMediaSink(naviDucksMedia = false, onAudioDiagnostic = disabled::add)
+        try {
+            off.onAudioDuck(true, -20f)
+            assertTrue(disabled.none { it.startsWith("Audio: media duck") })
+        } finally {
+            off.close()
+        }
+    }
+
     private fun pcm16(vararg samples: Int): ByteArray = ByteArray(samples.size * 2).also { out ->
         samples.forEachIndexed { index, sample ->
             out[index * 2] = sample.toByte()

@@ -6595,13 +6595,21 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
             AirPlayPersistence.saveAudioFocusAutoYield(this, it)
             markReconnectNeeded()
         }
-        toggle(dependent, getString(R.string.settings_navigation_prompt_audio_focus),
+        parent.addView(dependent)
+        // Outside the Audio focus group: the prompt asks for its own focus request, so it works
+        // with the group above switched off.
+        toggle(parent, getString(R.string.settings_navigation_prompt_audio_focus),
             getString(R.string.settings_navigation_prompt_audio_focus_description),
             AirPlayPersistence.loadNavigationPromptAudioFocus(this)) {
             AirPlayPersistence.saveNavigationPromptAudioFocus(this, it)
             markReconnectNeeded()
         }
-        parent.addView(dependent)
+        toggle(parent, getString(R.string.settings_navi_ducks_media),
+            getString(R.string.settings_navi_ducks_media_description),
+            AirPlayPersistence.loadNaviDucksMedia(this)) {
+            AirPlayPersistence.saveNaviDucksMedia(this, it)
+            markReconnectNeeded()
+        }
     }
 
 

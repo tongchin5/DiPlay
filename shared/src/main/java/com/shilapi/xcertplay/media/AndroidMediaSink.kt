@@ -235,8 +235,19 @@ class AndroidMediaSink(
     private val vendorLowLatencyDecoder: Boolean = false,
     /** Opt-in MTK ACodec low-latency/no-reorder modes, with per-session automatic fallback. */
     private val mtkDecoderTuningEnabled: Boolean = false,
-    /** Opt-in (#946): navigation prompts request duckable focus while the iPhone ducks audio. Needs [audioFocusEnabled]. */
+    /**
+     * Opt-in (#946): navigation prompts request duckable focus while the iPhone ducks audio.
+     * The request is its own policy: the media [audioFocusEnabled] setting governs the sink's other
+     * tracks and must not veto it, or a head unit that plays only the focus owner's sound mutes
+     * the prompts.
+     */
     navigationPromptAudioFocus: Boolean = false,
+    /**
+     * Setting: lower CarPlay's own music to the level the iPhone states at duckAudio, then restore
+     * it at unduckAudio. The sink plays that music, so a head unit that lowers "other" audio
+     * never touches it.
+     */
+    naviDucksMedia: Boolean = true,
 ) : MediaSink {
     // Each downlink publishes its own reference; a mic must match that stream and sample rate.
     private val callEchoReferences = ConcurrentHashMap<AudioStreamId, EchoReference>()
@@ -253,13 +264,33 @@ class AndroidMediaSink(
     private val navigationPromptFocus = NavigationPromptFocus(
         appContext,
         promptFocusEnabled = navigationPromptAudioFocus,
-        audioFocusEnabled = audioFocusEnabled,
+        // The prompt asks for its own transient focus; media focus is a separate setting and does
+        // not gate it, so prompts stay audible with "Audio focus" off.
+        audioFocusEnabled = audioFocusEnabled || navigationPromptAudioFocus,
         attributes = { navigationRouteAttributes(navigationChannel) },
         report = onAudioDiagnostic,
     )
 
-    override fun onAudioDuck(ducked: Boolean) {
+    override fun onAudioDuck(ducked: Boolean, volumeDb: Float) {
         if (ducked) navigationPromptFocus.onDuck() else navigationPromptFocus.onUnduck()
+        // The iPhone states the level it wants the car's media at; CarPlay's music is played here,
+        // so the head unit's own ducking never reaches it.
+        setMediaDuckTargetDb(if (ducked) volumeDb else 0f)
+    }
+
+    /** Settings callback: turning the setting off restores the music now. */
+    fun setNaviDucksMedia(enabled: Boolean) {
+        mediaDuckingEnabled = enabled
+        if (!enabled) setMediaDuckTargetDb(0f)
+    }
+
+    private fun setMediaDuckTargetDb(volumeDb: Float) {
+        val target = if (mediaDuckingEnabled) volumeDb.coerceIn(NavigationAudioGain.DUCK_FLOOR_DB, 0f) else 0f
+        if (target == mediaDuckTargetDb) return
+        mediaDuckTargetDb = target
+        // A loop rather than forEach: one more lambda here renames this class's lambda classes.
+        for (renderer in audioRenderers.values) renderer.setMediaDuckDb(target)
+        onAudioDiagnostic("Audio: media duck db=$target")
     }
 
     /** The media-key session may own Android's current focus request for this same sink. */
@@ -289,6 +320,8 @@ class AndroidMediaSink(
     internal var detachGraceNanos = 500_000_000L
     private val mediaAudioTypes = mutableSetOf<AudioStreamId>()
     private val audioRenderers = ConcurrentHashMap<AudioStreamId, AudioRenderer>()
+    @Volatile private var mediaDuckingEnabled = naviDucksMedia
+    @Volatile private var mediaDuckTargetDb = 0f
     @Volatile private var navigationAttenuationDb = NavigationAudioGain.clamp(navigationAttenuationDb)
 
     /** Apply a saved Audio setting to existing navigation tracks without reconnecting CarPlay. */
@@ -805,11 +838,13 @@ class AndroidMediaSink(
             it.readMusicVolume = ::readMusicVolume
             it.setNavigationAttenuationDb(navigationAttenuationDb)
             it.setCallAttenuationDb(callAttenuationDb)
+            it.setMediaDuckDb(mediaDuckTargetDb)
             if (format.audioType == TELEPHONY_AUDIO_TYPE) it.onRoutedToEarpiece = { moveCallToLoudspeaker(id) }
             audioRenderers[id] = it
             // Cover a Settings change made while this renderer was being prepared.
             it.setNavigationAttenuationDb(navigationAttenuationDb)
             it.setCallAttenuationDb(callAttenuationDb)
+            it.setMediaDuckDb(mediaDuckTargetDb)
         }
     }
 
@@ -831,6 +866,9 @@ class AndroidMediaSink(
 
 /** CarPlay's main screen stream type. */
 private const val MAIN_SCREEN_TYPE = 110
+
+/** Per-chunk fade step for the iPhone's navigation-prompt duck. */
+private const val MEDIA_DUCK_RAMP_STEP_DB = 0.75f
 
 /**
  * An offscreen consumer a parked decoder renders to while its SurfaceView is gone. It drops each image
@@ -1869,6 +1907,10 @@ private class AudioRenderer(
     private var appliedNavigationAttenuationDb: Int? = null
     @Volatile private var callAttenuationDb = 0
     private var appliedCallAttenuationDb: Int? = null
+    /** Target level the iPhone asked for at duckAudio; 0 is full volume. */
+    @Volatile private var mediaDuckDb = 0f
+    /** Current ramped level, worker thread only. */
+    private var mediaDuckLevelDb = 0f
     private var pcm = ByteArray(64 * 1024)
     private var playbackStarted = false
     private var prebufferBytes = 0
@@ -2284,6 +2326,33 @@ private class AudioRenderer(
         NavigationAudioGain.scalePcm16(data, offset, length, callAttenuationDb)
     }
 
+    fun setMediaDuckDb(db: Float) {
+        mediaDuckDb = if (db < 0f) db.coerceAtLeast(NavigationAudioGain.DUCK_FLOOR_DB) else 0f
+    }
+
+    /**
+     * Worker-thread only. Slides music to the level the iPhone asked for between duckAudio and
+     * unduckAudio, 0.75 dB per written chunk so the change is heard as a fade, not a step.
+     *
+     * The PCM is scaled rather than the track: a BYD DiLink 3.0 accepted every setVolume and kept
+     * playing at full volume (#719), and the iPhone's duck never reaches the head unit's mixer
+     * because DiPlay itself plays this music.
+     */
+    private fun attenuateMediaDuck(data: ByteArray, offset: Int, length: Int) {
+        if (format.audioType != "media") return
+        val target = mediaDuckDb
+        if (mediaDuckLevelDb != target) {
+            mediaDuckLevelDb = if (target < mediaDuckLevelDb) {
+                maxOf(target, mediaDuckLevelDb - MEDIA_DUCK_RAMP_STEP_DB)
+            } else {
+                minOf(target, mediaDuckLevelDb + MEDIA_DUCK_RAMP_STEP_DB)
+            }
+        }
+        if (mediaDuckLevelDb < 0f) {
+            NavigationAudioGain.scalePcm16(data, offset, length, NavigationAudioGain.linear(mediaDuckLevelDb))
+        }
+    }
+
     private fun audioAttributesFor(
         selection: AudioChannelSelection,
         streamOverride: Int,
@@ -2603,6 +2672,7 @@ private class AudioRenderer(
         attenuateNavigation(data, offset, length)
         applyCallAttenuation()
         attenuateCall(data, offset, length)
+        attenuateMediaDuck(data, offset, length)
         if (!fadeApplied) {
             applyFadeIn(data, offset, length)
             fadeApplied = true
