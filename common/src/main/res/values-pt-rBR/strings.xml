@@ -346,6 +346,8 @@
     <string name="settings_music_buffer_ms">%1$d ms</string>
     <string name="settings_music_buffer_wireless">Buffer de música (CarPlay sem fio)</string>
     <string name="settings_music_buffer_wired">Buffer de música (cabo USB)</string>
+    <string name="settings_navi_ducks_media">Baixar a música durante as indicações de navegação</string>
+    <string name="settings_navi_ducks_media_description">Durante cada indicação de navegação do CarPlay, a música que toca no CarPlay é reduzida ao nível que o iPhone pede e depois restaurada. Desative para manter a música no volume máximo. Aplica-se na próxima conexão do CarPlay.</string>
     <string name="s_5_ghz">5 GHz</string>
     <string name="s_60_fps_smoother_motion">60 fps · movimento mais suave</string>
     <string name="s_60_lightest_load" formatted="false">60% · carga mais leve</string>
