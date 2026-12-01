@@ -128,9 +128,11 @@ internal object CarPlayMediaKeys {
 
     /** The iPhone started or stopped playing; may run on any thread. */
     private fun onIphonePlaying(expected: CarPlayController, playing: Boolean) {
-        if (playing) mainHandler.post {
+        mainHandler.post {
             synchronized(this) {
-                if (controller === expected) regainFocusLocked(onIphonePlaybackResume = true)
+                if (controller !== expected) return@synchronized
+                EcarxMuteKeyObserver.onPlaybackChanged(playing)
+                if (playing) regainFocusLocked(onIphonePlaybackResume = true)
             }
         }
     }
@@ -444,6 +446,11 @@ internal object CarPlayMediaKeys {
 
     private fun publishPlaybackStateLocked() {
         session?.setPlaybackState(playbackState(nowPlaying, mediaAudioActive, displayOnly, elapsedUpdatedAt))
+    }
+
+    /** Whether the iPhone is playing now, using the same fallback as the published session. */
+    internal fun isPlaying(): Boolean = synchronized(this) {
+        if (nowPlaying.elapsedMillis != null || nowPlaying.title != null) nowPlaying.playing else mediaAudioActive
     }
 
     /** The session's state; a display-only session lists no actions, so apps offer no buttons for it. */

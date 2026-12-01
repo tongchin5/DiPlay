@@ -159,6 +159,9 @@ internal object CarPlayVideo : CarPlayVideoListener {
         main.post { handle(streamId, message) }
     }
 
+    /** Whether the car's video player is open and playing; the wheel mute key drives it too. */
+    internal fun isPlaying(): Boolean = activity != null && playing
+
     /**
      * A steering-wheel media key (CarPlayMediaButton index) while the player is on screen: play and pause
      * toggle it, next and previous skip 10 s. The iPhone is not asked: a CarPlay play/pause makes it end

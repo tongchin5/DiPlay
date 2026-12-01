@@ -2,7 +2,6 @@ package com.shilapi.xcertplay
 
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.content.ServiceConnection
 import android.os.Handler
 import android.os.IBinder
@@ -25,8 +24,6 @@ import com.malaysia.ConnectServiceApi.InputService.IInputServiceCallback
  */
 internal object EcarxWheelKeys {
     private const val TAG = "DiPlay-EcarxWheel"
-    private const val SERVICE_PACKAGE = "com.malaysia.ConnectService"
-    private const val SERVICE_CLASS = "com.malaysia.ConnectService.ServiceProxy"
     private const val SERVICE_NAME = "InputService"
     private const val RETRY_MILLIS = 3_000L
 
@@ -41,7 +38,7 @@ internal object EcarxWheelKeys {
     fun start(context: Context) {
         if (!EcarxConnectHeadUnit.detected) return
         appContext = context.applicationContext
-        EcarxMuteKeyObserver.start()
+        EcarxMuteKeyObserver.start(context)
         if (bound) return
         bindLocked()
     }
@@ -64,8 +61,7 @@ internal object EcarxWheelKeys {
 
     private fun bindLocked() {
         val context = appContext ?: return
-        val intent = Intent().setComponent(ComponentName(SERVICE_PACKAGE, SERVICE_CLASS))
-            .putExtra("ServiceName", SERVICE_NAME)
+        val intent = EcarxConnectService.intent(SERVICE_NAME)
         bound = runCatching { context.bindService(intent, connection, Context.BIND_AUTO_CREATE) }
             .getOrDefault(false)
         Log.i(TAG, "bind ConnectService requested=$bound")
